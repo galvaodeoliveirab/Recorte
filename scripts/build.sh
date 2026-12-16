@@ -10,9 +10,9 @@ cp .build/release/Recorte "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 [ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/"
 if security find-certificate -c "Recorte Dev" >/dev/null 2>&1; then
-  codesign --force --options runtime --timestamp=none -s "Recorte Dev" "$APP"
+  codesign --force --entitlements Resources/Recorte.entitlements --options runtime --timestamp=none -s "Recorte Dev" "$APP"
 else
-  codesign --force -s - "$APP"
+  codesign --force --entitlements Resources/Recorte.entitlements -s - "$APP"
 fi
 if [[ "${1:-}" == "--install" ]]; then
   pkill -x Recorte || true

@@ -11,7 +11,8 @@ App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanSho
 - **Fixar na tela**: a captura fica numa janela por cima de tudo, com zoom por rolagem ou pinça
 - **OCR**: copia o texto de qualquer área da tela (Vision, pt-BR + en-US)
 - **Histórico** visual de capturas, temporizador e "esconder ícones da mesa"
-- Toda captura é copiada automaticamente (PNG com DPI correto para telas Retina)
+- **Gravação de tela em 4K UHD** com cursor, áudio opcional e câmera em PiP
+- Toda captura de imagem é copiada automaticamente (PNG com DPI correto para telas Retina)
 
 ## Atalhos
 
@@ -23,6 +24,21 @@ App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanSho
 | ⌘⇧0 | Captura com rolagem |
 | ⌘⇧7 | Copiar texto (OCR) |
 | ⌘⇧9 | Histórico |
+| ⌘⇧R | Abrir ou fechar a preparação em 4K, ou parar a gravação em andamento |
+
+## Gravação em 4K
+
+Escolha **Gravar tela em 4K** ou pressione **⌘⇧R** com o ponteiro no monitor desejado. O painel de preparação começa com todas as fontes desativadas. Escolha as fontes e pressione **Iniciar gravação**.
+
+- **Câmera (PiP)** inclui a câmera do Mac, uma webcam ou o iPhone disponível como Câmera de Continuidade. Atualize a lista com a seta circular. Arraste a prévia para reposicionar o rosto. A imagem da câmera fica incorporada no vídeo.
+- **Microfone** permite escolher a entrada de voz. **Áudio do sistema** inclui o som dos aplicativos. Use fones ao gravar os dois para evitar eco.
+- Autorize o acesso às fontes escolhidas quando solicitado pelo macOS.
+
+Durante a gravação, a barra flutuante fica visível para você e é excluída do vídeo. Use os botões para silenciar ou reativar cada fonte escolhida, pausar, retomar ou parar. A pausa descarta vídeo e áudio, mas mantém os dispositivos conectados. A gravação também pode ser pausada pelo menu ou encerrada com **⌘⇧R**.
+
+Ao parar, o Recorte salva o MP4 em `~/Pictures/Recorte` e mostra o arquivo no Finder. Quando você seleciona o microfone e o áudio do sistema, o Recorte combina os dois em uma única faixa AAC estéreo durante a gravação.
+
+O vídeo usa H.264 em 3840 × 2160, com até 30 quadros por segundo. A tela inteira é ajustada sem cortes, com faixas pretas quando a proporção difere de 16:9. Em telas de menor resolução, a ampliação preserva o nível de detalhe original. O histórico do app continua exclusivo para imagens.
 
 ## Como compilar
 
@@ -31,9 +47,10 @@ Requer macOS 14+ e Xcode/Swift 5.10+.
 ```bash
 scripts/make-cert.sh        # uma vez: certificado local para a permissão de Gravação de Tela persistir
 scripts/build.sh --install  # compila, assina e instala em /Applications
+scripts/test-recording.sh   # gera e verifica um MP4 sintético sem capturar a tela
 scripts/test-stitcher.sh imagem.png   # testes do algoritmo da captura com rolagem
 ```
 
 ## Tecnologias
 
-ScreenCaptureKit · SwiftUI + AppKit · Vision (OCR) · Core Image · Carbon (atalhos globais) · Swift Package Manager
+ScreenCaptureKit · AVFoundation · SwiftUI + AppKit · Vision (OCR) · Core Image · Carbon (atalhos globais) · Swift Package Manager

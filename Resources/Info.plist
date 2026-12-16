@@ -15,16 +15,24 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.2.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>O Recorte usa a câmera escolhida para mostrar seu rosto no vídeo da tela.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>O Recorte usa o microfone para incluir sua voz na gravação da tela.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>O Recorte inclui o som dos aplicativos na gravação quando você ativa o áudio do sistema.</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>O Recorte precisa gravar a tela para tirar capturas.</string>
+	<string>O Recorte precisa de acesso à tela para capturar imagens e gravar vídeos.</string>
 </dict>
 </plist>

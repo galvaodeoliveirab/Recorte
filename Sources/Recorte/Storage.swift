@@ -22,18 +22,23 @@ enum Store {
     static func save(_ image: CGImage, scale: CGFloat) throws -> (URL, Data) {
         ensureFolder()
         let png = try encode(image, scale: scale)
+        let url = nextURL(extension: "png")
+        try png.write(to: url)
+        return (url, png)
+    }
+
+    static func nextURL(extension ext: String) -> URL {
         let f = DateFormatter()
         f.locale = Locale(identifier: "pt_BR")
         f.dateFormat = "yyyy-MM-dd 'às' HH.mm.ss"
         let base = "Recorte \(f.string(from: Date()))"
-        var url = folder.appendingPathComponent("\(base).png")
+        var url = folder.appendingPathComponent("\(base).\(ext)")
         var n = 2
         while FileManager.default.fileExists(atPath: url.path) {
-            url = folder.appendingPathComponent("\(base) (\(n)).png")
+            url = folder.appendingPathComponent("\(base) (\(n)).\(ext)")
             n += 1
         }
-        try png.write(to: url)
-        return (url, png)
+        return url
     }
 
     static func recent(limit: Int = 300) -> [URL] {

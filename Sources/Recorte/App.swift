@@ -1,6 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 import ServiceManagement
+import ScreenCaptureKit
 
 @main
 @MainActor
@@ -25,11 +26,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let hotKeys = HotKeyCenter()
     private var loginItem: NSMenuItem!
 
+    private enum VideoState: String {
+        case idle = "Gravar tela em 4K"
+        case starting = "Iniciando gravação…"
+        case recording = "Parar gravação"
+        case saving = "Salvando gravação…"
+    }
+
+    private var controls: RecordingControls?
+    private var recording: Recording?
+    private var interruption: Error?
+    private var quitting = false
+    private var videoState = VideoState.idle {
+        didSet { updateStatusIcon() }
+    }
+
+    private func updateStatusIcon() {
+        let active = videoState != .idle
+        let symbol = NSImage(systemSymbolName: active ? "stop.circle.fill" : "camera.viewfinder",
+                             accessibilityDescription: active ? videoState.rawValue : "Recorte")
+        statusItem.button?.image = symbol?.withSymbolConfiguration(.init(pointSize: 17, weight: .medium))
+        statusItem.button?.contentTintColor = active ? .systemRed : nil
+        statusItem.button?.toolTip = active ? videoState.rawValue : "Recorte"
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Store.ensureFolder()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "Recorte")
+        updateStatusIcon()
 
         let menu = NSMenu()
         menu.delegate = self
@@ -43,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hotKeys.register(id: 5, keyCode: kVK_ANSI_8, modifiers: mods) { CaptureController.shared.startSelection(windowMode: true) }
         hotKeys.register(id: 6, keyCode: kVK_ANSI_0, modifiers: mods) { CaptureController.shared.startSelection(purpose: .scroll) }
         hotKeys.register(id: 3, keyCode: kVK_ANSI_9, modifiers: mods) { HistoryWindowController.shared.show() }
+
+        hotKeys.register(id: 7, keyCode: kVK_ANSI_R, modifiers: mods) { [weak self] in self?.toggleRecording() }
 
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
@@ -75,6 +102,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Capturar janela", #selector(captureWindow), key: "8", icon: "macwindow"))
         menu.addItem(item("Captura com rolagem", #selector(captureScroll), key: "0", icon: "arrow.down.to.line"))
         menu.addItem(item("Copiar texto da tela (OCR)", #selector(captureText), key: "7", icon: "text.viewfinder"))
+
+        let video = item(videoState.rawValue, #selector(toggleRecording), key: "r",
+                         icon: videoState == .idle ? "record.circle" : "stop.circle.fill")
+        if videoState == .starting || videoState == .saving { video.action = nil }
+        menu.addItem(video)
+        if videoState == .recording {
+            let paused = controls?.phase == .paused
+            menu.addItem(item(paused ? "Retomar gravação" : "Pausar gravação",
+                              #selector(togglePause), icon: paused ? "play" : "pause"))
+        }
 
         let timer = NSMenuItem(title: "Temporizador", action: nil, keyEquivalent: "")
         timer.image = NSImage(systemSymbolName: "timer", accessibilityDescription: nil)
@@ -140,6 +177,102 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return true
         }
         return img
+    }
+
+    @objc private func toggleRecording() {
+        if videoState == .recording { return stopRecording() }
+        guard videoState == .idle else { return }
+        if controls != nil { return resetRecording() }
+        let panel = RecordingControls(screen: CaptureController.screenUnderMouse())
+        controls = panel
+        panel.cancel = { [weak self] in self?.resetRecording() }
+        panel.start = { [weak self] in self?.startRecording() }
+        panel.pause = { [weak self] in self?.togglePause() }
+        panel.stop = { [weak self] in self?.stopRecording() }
+        panel.mute = { [weak self] mic, system in self?.recording?.mute(microphone: mic, system: system) }
+    }
+
+    private func startRecording() {
+        guard videoState == .idle, let controls else { return }
+        let screen = controls.screen
+        let options = controls.options
+        videoState = .starting
+        controls.phase = .starting
+        Task {
+            do {
+                try await options.authorize()
+                let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+                guard let display = content.displays.first(where: { $0.displayID == screen.displayID }) else {
+                    throw RecordingError.display
+                }
+                guard let window = content.windows.first(where: { $0.windowID == controls.windowID }) else {
+                    throw RecordingError.controls
+                }
+                Store.ensureFolder()
+                let session = try Recording(url: Store.nextURL(extension: "mp4"), options: options) { [weak self] source, error in
+                    guard let self, self.recording === source else { return }
+                    self.interruption = error
+                    self.stopRecording()
+                }
+                recording = session
+                try await session.start(display: display, screenFrame: screen.visibleFrame, controls: window)
+                videoState = .recording
+                controls.phase = .live
+                controls.resize(compact: true)
+                if quitting || interruption != nil { stopRecording() }
+            } catch {
+                if !CGPreflightScreenCaptureAccess() { Permissions.report(error) }
+                else { showVideoError(error) }
+                resetRecording()
+            }
+        }
+    }
+
+    @objc private func togglePause() {
+        guard videoState == .recording, let controls, let recording else { return }
+        let pause = controls.phase == .live
+        recording.setPaused(pause)
+        controls.phase = pause ? .paused : .live
+    }
+
+    private func stopRecording() {
+        guard videoState == .recording, let recording else { return }
+        videoState = .saving
+        controls?.phase = .saving
+        Task {
+            do {
+                let url = try await recording.finish()
+                if !quitting { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                if let interruption { showVideoError(interruption, saved: true) }
+            } catch {
+                showVideoError(interruption ?? error)
+            }
+            resetRecording()
+        }
+    }
+
+    private func showVideoError(_ error: Error, saved: Bool = false) {
+        let alert = NSAlert()
+        alert.messageText = saved ? "Gravação interrompida. O vídeo parcial foi salvo." : "Falha na gravação em 4K"
+        alert.informativeText = error.localizedDescription
+        NSApp.activate()
+        alert.runModal()
+    }
+
+    private func resetRecording() {
+        controls?.dismiss()
+        controls = nil
+        recording = nil
+        interruption = nil
+        videoState = .idle
+        if quitting { NSApp.reply(toApplicationShouldTerminate: true) }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard videoState != .idle else { return .terminateNow }
+        quitting = true
+        stopRecording()
+        return .terminateLater
     }
 
     @objc private func captureScroll() { CaptureController.shared.startSelection(purpose: .scroll) }
