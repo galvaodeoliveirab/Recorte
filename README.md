@@ -18,17 +18,19 @@ App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanSho
 
 | Atalho | Ação |
 |---|---|
-| ⌘⇧2 | Capturar área (Espaço alterna para janela) |
-| ⌘⇧1 | Tela inteira |
+| ⌘⇧4 | Capturar área (Espaço alterna para janela) |
+| ⌘⇧3 | Tela inteira |
 | ⌘⇧8 | Janela |
 | ⌘⇧0 | Captura com rolagem |
 | ⌘⇧7 | Copiar texto (OCR) |
 | ⌘⇧9 | Histórico |
-| ⌘⇧R | Abrir ou fechar a preparação em 4K, ou parar a gravação em andamento |
+| ⌘⇧5 ou ⌘⇧R | Abrir ou fechar a preparação em 4K, ou parar a gravação em andamento |
+
+Os atalhos ⌘⇧3, ⌘⇧4 e ⌘⇧5 são os mesmos do print do macOS. Para o Recorte substituir o print do sistema, desligue os atalhos em **Ajustes > Teclado > Atalhos de Teclado > Capturas de Tela**.
 
 ## Gravação em 4K
 
-Escolha **Gravar tela em 4K** ou pressione **⌘⇧R** com o ponteiro no monitor desejado. O painel de preparação começa com todas as fontes desativadas. Escolha as fontes e pressione **Iniciar gravação**.
+Escolha **Gravar tela em 4K** ou pressione **⌘⇧5** (ou **⌘⇧R**) com o ponteiro no monitor desejado. O painel de preparação começa com todas as fontes desativadas. Escolha as fontes e pressione **Iniciar gravação**.
 
 - **Câmera (PiP)** inclui a câmera do Mac, uma webcam ou o iPhone disponível como Câmera de Continuidade. Atualize a lista com a seta circular. Arraste a prévia para reposicionar o rosto. A imagem da câmera fica incorporada no vídeo.
 - **Microfone** permite escolher a entrada de voz. **Áudio do sistema** inclui o som dos aplicativos. Use fones ao gravar os dois para evitar eco.

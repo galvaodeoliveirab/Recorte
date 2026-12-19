@@ -62,14 +62,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         buildMenu(menu)
 
         let mods = cmdKey | shiftKey
-        hotKeys.register(id: 1, keyCode: kVK_ANSI_2, modifiers: mods) { CaptureController.shared.startSelection() }
-        hotKeys.register(id: 2, keyCode: kVK_ANSI_1, modifiers: mods) { CaptureController.shared.captureFullScreen() }
+        hotKeys.register(id: 1, keyCode: kVK_ANSI_4, modifiers: mods) { CaptureController.shared.startSelection() }
+        hotKeys.register(id: 2, keyCode: kVK_ANSI_3, modifiers: mods) { CaptureController.shared.captureFullScreen() }
         hotKeys.register(id: 4, keyCode: kVK_ANSI_7, modifiers: mods) { CaptureController.shared.startSelection(purpose: .text) }
         hotKeys.register(id: 5, keyCode: kVK_ANSI_8, modifiers: mods) { CaptureController.shared.startSelection(windowMode: true) }
         hotKeys.register(id: 6, keyCode: kVK_ANSI_0, modifiers: mods) { CaptureController.shared.startSelection(purpose: .scroll) }
         hotKeys.register(id: 3, keyCode: kVK_ANSI_9, modifiers: mods) { HistoryWindowController.shared.show() }
 
         hotKeys.register(id: 7, keyCode: kVK_ANSI_R, modifiers: mods) { [weak self] in self?.toggleRecording() }
+        // ⌘⇧3/4/5 iguais aos do macOS: o Recorte substitui o print do sistema
+        // (desligue os atalhos de captura em Ajustes > Teclado > Atalhos de Teclado).
+        hotKeys.register(id: 8, keyCode: kVK_ANSI_5, modifiers: mods) { [weak self] in self?.toggleRecording() }
 
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
@@ -97,13 +100,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Rebuilt every time the menu opens, so "recent captures" is always fresh.
     private func buildMenu(_ menu: NSMenu) {
         menu.removeAllItems()
-        menu.addItem(item("Capturar área", #selector(captureArea), key: "2", icon: "viewfinder"))
-        menu.addItem(item("Capturar tela inteira", #selector(captureFull), key: "1", icon: "camera"))
+        menu.addItem(item("Capturar área", #selector(captureArea), key: "4", icon: "viewfinder"))
+        menu.addItem(item("Capturar tela inteira", #selector(captureFull), key: "3", icon: "camera"))
         menu.addItem(item("Capturar janela", #selector(captureWindow), key: "8", icon: "macwindow"))
         menu.addItem(item("Captura com rolagem", #selector(captureScroll), key: "0", icon: "arrow.down.to.line"))
         menu.addItem(item("Copiar texto da tela (OCR)", #selector(captureText), key: "7", icon: "text.viewfinder"))
 
-        let video = item(videoState.rawValue, #selector(toggleRecording), key: "r",
+        let video = item(videoState.rawValue, #selector(toggleRecording), key: "5",
                          icon: videoState == .idle ? "record.circle" : "stop.circle.fill")
         if videoState == .starting || videoState == .saving { video.action = nil }
         menu.addItem(video)

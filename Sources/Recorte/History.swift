@@ -39,7 +39,7 @@ struct HistoryView: View {
         Group {
             if model.items.isEmpty {
                 ContentUnavailableView("Nenhuma captura ainda", systemImage: "camera.viewfinder",
-                                       description: Text("Use ⌘⇧2 para recortar uma área ou janela."))
+                                       description: Text("Use ⌘⇧4 para recortar uma área ou janela."))
             } else {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: 14) {
