@@ -3,7 +3,10 @@ import AppKit
 /// Full-screen overlay showing a frozen snapshot of one display, where the user drags a region
 /// or (after pressing Space) clicks a window.
 final class SelectionWindow: NSWindow {
+    let selectionView: SelectionView
+
     init(frozen: FrozenScreen, controller: CaptureController) {
+        selectionView = SelectionView(frozen: frozen, controller: controller)
         super.init(contentRect: frozen.screen.frame, styleMask: .borderless, backing: .buffered, defer: false)
         setFrame(frozen.screen.frame, display: false)
         level = .screenSaver
@@ -11,9 +14,26 @@ final class SelectionWindow: NSWindow {
         hasShadow = false
         backgroundColor = .black
         isReleasedWhenClosed = false
+        animationBehavior = .none          // sem animação de entrada/saída
+        colorSpace = frozen.screen.colorSpace
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         acceptsMouseMovedEvents = true
-        contentView = SelectionView(frozen: frozen, controller: controller)
+
+        // A imagem congelada fica numa camada própria, já pronta antes da janela
+        // aparecer: nada de quadro preto no início, e mover o mouse não redesenha
+        // a tela inteira (evita "tremidas", sobretudo em monitores de 100+ Hz).
+        let background = NSView(frame: NSRect(origin: .zero, size: frozen.screen.frame.size))
+        background.wantsLayer = true
+        background.layer?.contents = frozen.image
+        background.layer?.contentsGravity = .resize
+        background.layer?.magnificationFilter = .nearest
+        background.layer?.minificationFilter = .trilinear
+        selectionView.frame = background.bounds
+        selectionView.autoresizingMask = [.width, .height]
+        background.addSubview(selectionView)
+        contentView = background
+        initialFirstResponder = selectionView
+        makeFirstResponder(selectionView)
     }
 
     override var canBecomeKey: Bool { true }
@@ -35,7 +55,11 @@ final class SelectionView: NSView {
         self.frozen = frozen
         self.controller = controller
         super.init(frame: NSRect(origin: .zero, size: frozen.screen.frame.size))
+        wantsLayer = true
+        layerContentsRedrawPolicy = .onSetNeedsDisplay
     }
+
+    override var isOpaque: Bool { false }
 
     required init?(coder: NSCoder) { fatalError() }
 
@@ -134,10 +158,7 @@ final class SelectionView: NSView {
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
-        guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        ctx.interpolationQuality = .high
-        ctx.draw(frozen.image, in: bounds)
-
+        // A imagem congelada é desenhada pela camada de fundo (ver SelectionWindow).
         var hole = selection
         if controller.isWindowMode, let h = hover, let w = window {
             hole = NSRect(x: h.frame.minX - w.frame.minX, y: h.frame.minY - w.frame.minY,
@@ -175,7 +196,7 @@ final class SelectionView: NSView {
         }
 
         if let m = mouse, selection == nil, !controller.isWindowMode {
-            drawLoupe(at: m, in: ctx)
+            if let ctx = NSGraphicsContext.current?.cgContext { drawLoupe(at: m, in: ctx) }
         }
         if mouse != nil || selection != nil {
             drawHint()

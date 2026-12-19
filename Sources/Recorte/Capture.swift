@@ -80,7 +80,7 @@ final class CaptureController {
 
     func toggleWindowMode() {
         windowMode.toggle()
-        overlays.forEach { ($0.contentView as? SelectionView)?.refresh() }
+        overlays.forEach { $0.selectionView.refresh() }
     }
 
     func window(at point: NSPoint) -> WindowTarget? {
@@ -157,6 +157,9 @@ final class CaptureController {
     private func showOverlays(_ frozen: [FrozenScreen]) {
         windowMode = false
         overlays = frozen.map { SelectionWindow(frozen: $0, controller: self) }
+        // Renderiza tudo antes de mostrar, para a primeira imagem já ser a definitiva.
+        overlays.forEach { $0.displayIfNeeded() }
+        CATransaction.flush()
         NSApp.activate()
         overlays.forEach { $0.orderFrontRegardless() }
         let mouse = NSEvent.mouseLocation
