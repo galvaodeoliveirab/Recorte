@@ -1,3 +1,5 @@
+![Recorte: capture a tela, destaque o que importa e compartilhe](docs/capa.png)
+
 # Recorte
 
 App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanShot X. Roda só no seu Mac, sem nuvem.
