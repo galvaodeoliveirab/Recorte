@@ -16,6 +16,8 @@ App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanSho
 - **Gravação de tela em 4K UHD** com cursor, áudio opcional e câmera em PiP
 - Toda captura de imagem é copiada automaticamente (PNG com DPI correto para telas Retina)
 
+![Janela do Recorte com as formas de captura e as ferramentas](docs/recursos.png)
+
 ## Atalhos
 
 | Atalho | Ação |
