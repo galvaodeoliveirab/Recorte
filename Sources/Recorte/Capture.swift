@@ -170,6 +170,7 @@ final class CaptureController {
     private func closeOverlays() {
         overlays.forEach { $0.orderOut(nil) }
         overlays.removeAll()
+        Focus.giveBack()
     }
 
     private func complete(_ image: CGImage, scale: CGFloat, screen: NSScreen) {

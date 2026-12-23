@@ -24,7 +24,6 @@ extension Notification.Name {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     private let hotKeys = HotKeyCenter()
-    private var loginItem: NSMenuItem!
 
     private enum VideoState: String {
         case idle = "Gravar tela em 4K"
@@ -52,9 +51,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Store.ensureFolder()
+        Focus.startTracking()
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         updateStatusIcon()
+        statusItem.isVisible = Settings.shared.showInMenuBar
+        Settings.shared.menuBarChanged = { [weak self] in self?.statusItem.isVisible = $0 }
 
         let menu = NSMenu()
         menu.delegate = self
@@ -77,6 +79,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !CGPreflightScreenCaptureAccess() {
             CGRequestScreenCaptureAccess()
         }
+
+        // Opened by the user: show the window. Started at login or to open a file: stay quiet.
+        let event = NSAppleEventManager.shared().currentAppleEvent
+        let atLogin = event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let isDefault = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
+        if isDefault && !atLogin { openMainWindow() }
+    }
+
+    /// Selecting Recorte in Applications, Spotlight or Launchpad while it is already running.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openMainWindow()
+        return false
+    }
+
+    @objc private func openMainWindow() {
+        MainWindowController.shared.show(captures: [
+            MainAction(title: "Área", icon: "viewfinder", shortcut: "⌘⇧4") { [weak self] in self?.captureArea() },
+            MainAction(title: "Tela inteira", icon: "camera", shortcut: "⌘⇧3") { [weak self] in self?.captureFull() },
+            MainAction(title: "Janela", icon: "macwindow", shortcut: "⌘⇧8") { [weak self] in self?.captureWindow() },
+            MainAction(title: "Com rolagem", icon: "arrow.down.to.line", shortcut: "⌘⇧0") { [weak self] in self?.captureScroll() },
+            MainAction(title: "Copiar texto (OCR)", icon: "text.viewfinder", shortcut: "⌘⇧7") { [weak self] in self?.captureText() },
+            MainAction(title: videoState == .idle ? "Gravar em 4K" : videoState.rawValue,
+                       icon: videoState == .idle ? "record.circle" : "stop.circle.fill",
+                       shortcut: "⌘⇧5") { [weak self] in self?.toggleRecording() },
+        ], tools: [
+            MainAction(title: "Histórico", icon: "clock.arrow.circlepath") { [weak self] in self?.openHistory() },
+            MainAction(title: "Abrir pasta", icon: "folder") { [weak self] in self?.openFolder() },
+            MainAction(title: "Editar imagem…", icon: "pencil") { [weak self] in self?.openInEditor() },
+            MainAction(title: "Fixar na tela…", icon: "pin") { [weak self] in self?.pinFromFile() },
+            MainAction(title: DesktopCover.shared.isActive ? "Mostrar ícones" : "Esconder ícones",
+                       icon: DesktopCover.shared.isActive ? "eye" : "eye.slash") { [weak self] in self?.toggleDesktopIcons() },
+        ], timer: { [weak self] in self?.startTimer(seconds: $0) })
     }
 
     /// `open -a Recorte imagem.png` (or "Abrir com → Recorte") opens the image in the editor.
@@ -158,7 +192,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Histórico de capturas…", #selector(openHistory), key: "9", icon: "clock.arrow.circlepath"))
         menu.addItem(item("Abrir pasta de capturas", #selector(openFolder), icon: "folder"))
         menu.addItem(.separator())
-        loginItem = item("Iniciar com o Mac", #selector(toggleLogin))
+        menu.addItem(item("Ajustes…", #selector(openMainWindow), key: ",", shift: false, icon: "gearshape"))
+        let loginItem = item("Iniciar com o Mac", #selector(toggleLogin))
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(loginItem)
         menu.addItem(item("Sair do Recorte", #selector(quit), key: "q", shift: false))
@@ -282,7 +317,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func captureWindow() { CaptureController.shared.startSelection(windowMode: true) }
 
     @objc private func selfTimer(_ sender: NSMenuItem) {
-        let seconds = sender.tag
+        startTimer(seconds: sender.tag)
+    }
+
+    private func startTimer(seconds: Int) {
         Task { @MainActor in
             for left in stride(from: seconds, to: 0, by: -1) {
                 Toast.show("Capturando em \(left)…", icon: "timer")
@@ -318,17 +356,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func toggleLogin() {
-        do {
-            if SMAppService.mainApp.status == .enabled {
-                try SMAppService.mainApp.unregister()
-            } else {
-                try SMAppService.mainApp.register()
-            }
-        } catch {
-            let alert = NSAlert(error: error)
-            NSApp.activate()
-            alert.runModal()
-        }
+        Settings.shared.refresh()
+        Settings.shared.setOpensAtLogin(!Settings.shared.opensAtLogin)
     }
 }
 

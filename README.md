@@ -28,6 +28,15 @@ App de captura de tela para macOS, feito em Swift/SwiftUI, inspirado no CleanSho
 
 Os atalhos ⌘⇧3, ⌘⇧4 e ⌘⇧5 são os mesmos do print do macOS. Para o Recorte substituir o print do sistema, desligue os atalhos em **Ajustes > Teclado > Atalhos de Teclado > Capturas de Tela**.
 
+## Ajustes e segundo plano
+
+Abra o Recorte pelos Aplicativos (ou escolha **Ajustes…** no menu) para ver a janela com as funcionalidades e os ajustes. Isso funciona mesmo com ele já rodando.
+
+- **Mostrar na barra de menu**: desligue para esconder o ícone. O Recorte continua em segundo plano e os atalhos continuam funcionando.
+- **Iniciar com o Mac**: abre em segundo plano, sem mostrar a janela.
+
+Fechar a janela não encerra o app. Para encerrar, use **Sair do Recorte**.
+
 ## Gravação em 4K
 
 Escolha **Gravar tela em 4K** ou pressione **⌘⇧5** (ou **⌘⇧R**) com o ponteiro no monitor desejado. O painel de preparação começa com todas as fontes desativadas. Escolha as fontes e pressione **Iniciar gravação**.
